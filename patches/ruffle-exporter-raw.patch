@@ -1,0 +1,104 @@
+diff --git a/exporter/src/cli.rs b/exporter/src/cli.rs
+--- a/exporter/src/cli.rs
++++ b/exporter/src/cli.rs
+@@ -89,6 +89,11 @@ pub struct Opt {
+     #[clap(short, long, action)]
+     pub silent: bool,
+ 
++    /// Stream consecutive raw RGBA frames to stdout instead of writing PNG files.
++    /// Frame dimensions are controlled by --width and --height.
++    #[clap(long, action)]
++    pub raw: bool,
++
+     #[clap(flatten)]
+     pub size: SizeOpt,
+ 
+diff --git a/exporter/src/lib.rs b/exporter/src/lib.rs
+--- a/exporter/src/lib.rs
++++ b/exporter/src/lib.rs
+@@ -8,7 +8,7 @@ use image::RgbaImage;
+ use indicatif::ProgressBar;
+ use rayon::prelude::*;
+ use std::fs::create_dir_all;
+-use std::io::{self, Write};
++use std::io::{self, BufWriter, Write};
+ use std::path::{Path, PathBuf};
+ use walkdir::{DirEntry, WalkDir};
+ 
+@@ -59,6 +59,52 @@ fn take_screenshot(
+     Ok(result)
+ }
+ 
++/// Capture frames one at a time and immediately stream straight-alpha RGBA
++/// bytes to stdout. This keeps memory bounded when exporting 4K timelines.
++fn stream_raw_frames(
++    exporter: &Exporter,
++    swf_path: &Path,
++    frames: FrameSelection,
++    skipframes: u32,
++    progress: &ExporterProgress,
++) -> Result<u32> {
++    let movie_export = exporter.start_exporting_movie(swf_path)?;
++    let totalframes = movie_export.total_frames();
++    let stdout = io::stdout();
++    let mut output = BufWriter::new(stdout.lock());
++    let mut captured = 0;
++
++    for i in 0..totalframes {
++        progress.set_message(format!(
++            "{} frame {}",
++            swf_path.file_stem().unwrap().to_string_lossy(),
++            i
++        ));
++
++        movie_export.run_frame();
++
++        if i >= skipframes {
++            let image = movie_export.capture_frame().map_err(|e| {
++                anyhow!(
++                    "Unable to capture frame {} of {:?}: {:?}",
++                    i,
++                    swf_path,
++                    e
++                )
++            })?;
++            output.write_all(image.as_raw())?;
++            captured += 1;
++        }
++
++        if !matches!(frames, FrameSelection::All) {
++            progress.inc(1);
++        }
++    }
++
++    output.flush()?;
++    Ok(captured)
++}
++
+ fn find_files(root: &Path, with_progress: bool) -> Vec<DirEntry> {
+     let progress = if with_progress {
+         Some(ProgressBar::new_spinner())
+@@ -100,12 +146,21 @@ fn capture_single_swf(exporter: &Exporter, opt: &Opt) -> Result<()> {
+         result
+     });
+ 
++    let progress = ExporterProgress::new(opt, 1);
++
++    if opt.raw {
++        let frame_count =
++            stream_raw_frames(exporter, &opt.swf, opt.frames, opt.skipframes, &progress)?;
++        if !opt.silent {
++            progress.finish_with_message(format!("Streamed {frame_count} raw RGBA frames"));
++        }
++        return Ok(());
++    }
++
+     if !is_single_frame {
+         let _ = create_dir_all(&output);
+     }
+ 
+-    let progress = ExporterProgress::new(opt, 1);
+-
+     let frames = take_screenshot(exporter, &opt.swf, opt.frames, opt.skipframes, &progress)?;
+ 
+     progress.set_message(opt.swf.file_stem().unwrap().to_string_lossy().into_owned());

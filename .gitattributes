@@ -1,0 +1,26 @@
+* text=auto
+
+*.sh text eol=lf
+*.py text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.glsl text eol=lf
+*.patch text eol=lf whitespace=-blank-at-eol
+Makefile text eol=lf
+Dockerfile* text eol=lf
+
+*.swf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.mp4 binary
+*.mkv binary
+*.mov binary
+*.webm binary
+*.wav binary
+*.flac binary
+*.aac binary
+*.mp3 binary
+*.cube binary
+
+audit/*.json linguist-generated=true

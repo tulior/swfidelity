@@ -1,0 +1,36 @@
+{
+  "format": "swf-conservation-audit-summary/v1",
+  "patcher_version": "1.0.0",
+  "mode": "read_only",
+  "source": {
+    "filename": "badger.swf",
+    "file_bytes": 444807,
+    "sha256": "d1137e52715f92855f42a79e4522bdc718022812b8ad4a02ff2228b72975dbbc",
+    "unchanged_by_audit": true
+  },
+  "header": {
+    "signature": "FWS",
+    "version": 5,
+    "compression": "none",
+    "frame_size_pixels": {
+      "width": 550,
+      "height": 400
+    },
+    "frame_rate": 25.0,
+    "frame_count": 904,
+    "duration_seconds": 36.16
+  },
+  "findings": [
+    {
+      "code": "content_outside_stage",
+      "severity": "review",
+      "actionable": false,
+      "message": "Conservative display-list bounds extend outside FrameSize on some frames; review visually before changing the stage."
+    }
+  ],
+  "summary": {
+    "actionable_findings": 0,
+    "patch_recommended": false,
+    "conclusion": "No source patch is justified by the structural audit."
+  }
+}

@@ -1,0 +1,55 @@
+diff --git a/exporter/src/cli.rs b/exporter/src/cli.rs
+--- a/exporter/src/cli.rs
++++ b/exporter/src/cli.rs
+@@ -95,6 +95,17 @@ pub struct Opt {
+     #[clap(long, action)]
+     pub raw: bool,
+ 
++    /// Stage anti-aliasing quality used by the WGPU renderer.
++    #[clap(
++        long,
++        default_value = "high",
++        value_parser = [
++            "low", "medium", "high", "best", "8x8", "8x8linear",
++            "16x16", "16x16linear"
++        ]
++    )]
++    pub quality: String,
++
+     #[clap(flatten)]
+     pub size: SizeOpt,
+ 
+diff --git a/exporter/src/exporter.rs b/exporter/src/exporter.rs
+--- a/exporter/src/exporter.rs
++++ b/exporter/src/exporter.rs
+@@ -23,5 +23,6 @@ pub struct Exporter {
+     frames: FrameSelection,
+     force_play: bool,
++    quality: String,
+ }
+ 
+ impl Exporter {
+@@ -44,5 +45,6 @@ impl Exporter {
+             frames: opt.frames,
+             force_play: opt.force_play,
++            quality: opt.quality.clone(),
+         })
+     }
+ 
+@@ -69,5 +71,9 @@ impl Exporter {
+         let target = TextureTarget::new(&self.descriptors.device, (width, height))
+             .map_err(|e| anyhow!(e.to_string()))?;
++        let quality = self
++            .quality
++            .parse()
++            .map_err(|_| anyhow!("Unsupported render quality: {}", self.quality))?;
+         let player = PlayerBuilder::new()
+             .with_renderer(
+                 WgpuRenderBackend::new(self.descriptors.clone(), target)
+@@ -77,5 +83,6 @@ impl Exporter {
+             .with_movie(movie)
+             .with_viewport_dimensions(width, height, self.size.scale)
++            .with_quality(quality)
+             .build();
+ 
+         Ok(MovieExport {

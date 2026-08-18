@@ -1,0 +1,55 @@
+# Local build products and toolchains
+.cache/
+.tools/
+output/
+
+# Python caches and environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+
+# Copyrighted source assets are supplied by each user
+*.swf
+
+# Generated media and color transforms
+*.mp4
+*.mkv
+*.mov
+*.webm
+*.avi
+*.raw
+*.rgba
+*.yuv
+*.wav
+*.flac
+*.aac
+*.mp3
+*.cube
+
+# Generated conservation-patcher artifacts
+conservation/*.swf
+conservation/*-provenance.json
+conservation/*-verification.json
+
+# Locally generated Codex artwork
+Codex Image *
+
+# Temporary files and logs
+*.partial.*
+*.tmp
+*.log
+
+# Operating-system metadata
+.DS_Store
+Thumbs.db

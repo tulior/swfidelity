@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  source-checks:
+    name: Source checks (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.14"]
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Run patcher unit tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Check Python syntax
+        run: python -m compileall -q scripts tests
+
+      - name: Check shell syntax
+        run: bash -n render.sh render-hdr.sh render-surround.sh scripts/bootstrap-ruffle.sh
+
+      - name: Validate committed audit summary
+        run: python -m json.tool audit/badger-swf-audit-summary.json >/dev/null
+
+      - name: Reject source assets and generated media
+        shell: bash
+        run: |
+          forbidden="$({
+            git ls-files | grep -E '\.(swf|mp4|mkv|mov|webm|avi|raw|rgba|yuv|wav|flac|aac|mp3|cube|png|jpe?g)$'
+            git ls-files | grep -E '(^|/)Codex Image '
+          } || true)"
+          if [[ -n "$forbidden" ]]; then
+            echo "Source assets or generated media are tracked:"
+            echo "$forbidden"
+            exit 1
+          fi
+
+  shell-checks:
+    name: Shell checks
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Install ShellCheck
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck
+
+      - name: Run ShellCheck
+        run: shellcheck render.sh render-hdr.sh render-surround.sh scripts/bootstrap-ruffle.sh
